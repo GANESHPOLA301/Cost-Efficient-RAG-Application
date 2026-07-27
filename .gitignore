@@ -1,0 +1,24 @@
+# .gitignore for Cost-Efficient RAG Application
+.env
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# LanceDB store (data volume; back up separately)
+lancedb_store/
+
+# Logs
+logs/
+
+# Temp files
+*.tmp
+*.temp

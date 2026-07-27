@@ -1,0 +1,99 @@
+{
+  "_note": "This file is populated by running eval/evaluate_retrieval.py, eval/evaluate_answer.py, and eval/cost_analysis.py. Placeholder structure shown below.",
+  "retrieval_eval": {
+    "k": 5,
+    "num_questions": 20,
+    "per_question": [],
+    "summary": {
+      "recall_at_k": null,
+      "hit_rate_at_k": null,
+      "mrr": null,
+      "ndcg_at_k": null,
+      "context_precision_at_k": null
+    }
+  },
+  "answer_eval": {
+    "per_question": [],
+    "summary": {
+      "num_evaluated": 0,
+      "avg_faithfulness": null,
+      "avg_answer_relevance": null,
+      "avg_overall": null
+    }
+  },
+  "cost_analysis": {
+    "scale_results": [
+      {
+        "lancedb": {
+          "num_vectors": 100000,
+          "raw_vector_bytes": 153600000,
+          "raw_metadata_bytes": 91200000,
+          "total_raw_bytes": 244800000,
+          "raw_vector_gb": 0.1431,
+          "raw_metadata_gb": 0.0849,
+          "total_raw_gb": 0.228,
+          "compressed_gb": 0.152,
+          "monthly_storage_usd": 0.0035,
+          "compression_ratio": 1.5,
+          "storage_cost_per_gb": 0.023
+        },
+        "managed_comparable": {
+          "provider": "Weaviate Cloud (Standard)",
+          "max_vectors": 1000000,
+          "monthly_usd": 25.0,
+          "note": "Managed Weaviate; 1M vectors at Standard tier with basic SLA"
+        }
+      },
+      {
+        "lancedb": {
+          "num_vectors": 1000000,
+          "raw_vector_bytes": 1536000000,
+          "raw_metadata_bytes": 912000000,
+          "total_raw_bytes": 2448000000,
+          "raw_vector_gb": 1.4305,
+          "raw_metadata_gb": 0.8494,
+          "total_raw_gb": 2.2799,
+          "compressed_gb": 1.5199,
+          "monthly_storage_usd": 0.035,
+          "compression_ratio": 1.5,
+          "storage_cost_per_gb": 0.023
+        },
+        "managed_comparable": {
+          "provider": "Weaviate Cloud (Standard)",
+          "max_vectors": 1000000,
+          "monthly_usd": 25.0,
+          "note": "Managed Weaviate; 1M vectors at Standard tier with basic SLA"
+        }
+      },
+      {
+        "lancedb": {
+          "num_vectors": 10000000,
+          "raw_vector_bytes": 15360000000,
+          "raw_metadata_bytes": 9120000000,
+          "total_raw_bytes": 24480000000,
+          "raw_vector_gb": 14.3051,
+          "raw_metadata_gb": 8.4937,
+          "total_raw_gb": 22.7988,
+          "compressed_gb": 15.1992,
+          "monthly_storage_usd": 0.3496,
+          "compression_ratio": 1.5,
+          "storage_cost_per_gb": 0.023
+        },
+        "managed_comparable": {
+          "provider": "Weaviate Cloud (Business)",
+          "max_vectors": 10000000,
+          "monthly_usd": 350.0,
+          "note": "Business Critical tier; 10M+ vectors, private cluster"
+        }
+      }
+    ],
+    "assumptions": {
+      "embedding_dim": 384,
+      "bytes_per_float": 4,
+      "vector_bytes": 1536,
+      "metadata_bytes_per_chunk": 912,
+      "storage_cost_per_gb_per_month": 0.023,
+      "lancedb_compression_ratio": 1.5
+    }
+  }
+}

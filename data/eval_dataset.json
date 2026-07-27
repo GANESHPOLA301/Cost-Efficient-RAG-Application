@@ -1,0 +1,167 @@
+{
+  "description": "Hand-crafted evaluation dataset for the Cost-Efficient RAG system. Each entry contains a question, its ground-truth answer, and the chunk_ids that should be retrieved to answer it correctly.",
+  "version": "1.0",
+  "created": "2026-07-27",
+  "questions": [
+    {
+      "id": "q01",
+      "question": "What is retrieval-augmented generation (RAG) and why is it used?",
+      "ground_truth_answer": "Retrieval-Augmented Generation (RAG) is a technique that combines a retrieval system with a language model. Instead of relying solely on the model's parametric knowledge, RAG first retrieves relevant documents from an external knowledge base and then conditions the generation on those documents. It is used to ground model outputs in factual, up-to-date information and to reduce hallucinations.",
+      "relevant_chunk_ids": ["chunk_rag_intro_001", "chunk_rag_intro_002"],
+      "category": "concept",
+      "difficulty": "easy"
+    },
+    {
+      "id": "q02",
+      "question": "What embedding model does this system use by default and what is its output dimensionality?",
+      "ground_truth_answer": "The system uses the sentence-transformers/all-MiniLM-L6-v2 model by default, which produces 384-dimensional embeddings.",
+      "relevant_chunk_ids": ["chunk_config_embed_001"],
+      "category": "system",
+      "difficulty": "easy"
+    },
+    {
+      "id": "q03",
+      "question": "How does LanceDB differ from managed cloud vector databases in terms of cost?",
+      "ground_truth_answer": "LanceDB is an embedded, disk-backed vector database that runs in the same process as the application. Unlike managed cloud vector databases (e.g., Pinecone, Weaviate Cloud), LanceDB incurs zero idle compute cost because there is no persistent server process. Storage costs scale only with actual data volume, not with a minimum reserved capacity.",
+      "relevant_chunk_ids": ["chunk_lancedb_cost_001", "chunk_lancedb_cost_002"],
+      "category": "cost",
+      "difficulty": "medium"
+    },
+    {
+      "id": "q04",
+      "question": "What is the purpose of the chunk_overlap parameter in the ingestion pipeline?",
+      "ground_truth_answer": "The chunk_overlap parameter specifies the number of characters that adjacent chunks share. It preserves cross-boundary context, ensuring that semantic content that spans a chunk boundary is represented in both adjacent chunks, which improves retrieval recall for queries whose relevant information straddles a split point.",
+      "relevant_chunk_ids": ["chunk_ingestion_chunking_001"],
+      "category": "ingestion",
+      "difficulty": "medium"
+    },
+    {
+      "id": "q05",
+      "question": "How is chunk idempotency guaranteed in the ingestion pipeline?",
+      "ground_truth_answer": "Each chunk is assigned a deterministic ID computed as SHA256(source_path + chunk_index + text_content). Before upserting, the pipeline fetches all existing chunk_ids from the vector store and filters out any records whose ID is already present. This ensures that re-running ingestion on the same file produces zero duplicate vectors.",
+      "relevant_chunk_ids": ["chunk_ingestion_idempotency_001", "chunk_ingestion_idempotency_002"],
+      "category": "ingestion",
+      "difficulty": "medium"
+    },
+    {
+      "id": "q06",
+      "question": "What happens when no retrieved chunks meet the similarity threshold?",
+      "ground_truth_answer": "When no chunks score at or above the configured similarity threshold (τ), the pipeline skips the LLM call entirely and returns the exact fallback string: 'I do not have sufficient information in the provided context to answer this question.' This avoids unnecessary token spend and prevents hallucination on out-of-distribution queries.",
+      "relevant_chunk_ids": ["chunk_pipeline_fallback_001"],
+      "category": "pipeline",
+      "difficulty": "easy"
+    },
+    {
+      "id": "q07",
+      "question": "What citation format must the LLM use in its answers?",
+      "ground_truth_answer": "The LLM is required to append an inline citation in the format [Doc: <source_path>, Chunk: <chunk_id>] immediately after every factual claim. Citations that reference chunk_ids not present in the retrieved context are flagged as hallucinated by the post-hoc validator.",
+      "relevant_chunk_ids": ["chunk_pipeline_citation_001"],
+      "category": "pipeline",
+      "difficulty": "easy"
+    },
+    {
+      "id": "q08",
+      "question": "Which retrieval metrics are implemented in the evaluation harness?",
+      "ground_truth_answer": "The evaluation harness implements the following retrieval metrics from scratch: Recall@k, Hit Rate, Mean Reciprocal Rank (MRR), Normalised Discounted Cumulative Gain (nDCG@k), and Context Precision. All implementations avoid black-box libraries so the underlying mathematics are fully auditable.",
+      "relevant_chunk_ids": ["chunk_eval_retrieval_001"],
+      "category": "evaluation",
+      "difficulty": "medium"
+    },
+    {
+      "id": "q09",
+      "question": "How does the LLM-as-a-judge evaluation work in evaluate_answer.py?",
+      "ground_truth_answer": "The LLM-as-a-judge scorer calls the configured LLM with a structured prompt asking it to rate the answer on two dimensions: Faithfulness/Groundedness (does the answer contain only claims supported by the retrieved context?) and Answer Relevance (does the answer address the question?). Both are scored 1–5 with a written rationale, and the response is parsed into a Pydantic model for type-safe persistence.",
+      "relevant_chunk_ids": ["chunk_eval_answer_001", "chunk_eval_answer_002"],
+      "category": "evaluation",
+      "difficulty": "hard"
+    },
+    {
+      "id": "q10",
+      "question": "What metadata fields are stored per chunk in the vector store?",
+      "ground_truth_answer": "Each chunk record stored in LanceDB contains the following mandatory metadata fields: chunk_id (SHA256 deterministic identifier), doc_id (source document identifier), source_path (original file path), file_type (one of pdf, html, md, txt), chunk_index (zero-based position within the document), text (raw chunk content), tags (list of user-supplied string labels), and vector (the fixed-size float32 embedding).",
+      "relevant_chunk_ids": ["chunk_vectorstore_schema_001"],
+      "category": "system",
+      "difficulty": "medium"
+    },
+    {
+      "id": "q11",
+      "question": "What API endpoints does the application expose?",
+      "ground_truth_answer": "The application exposes three HTTP endpoints: GET /health (returns vector store statistics and system status), POST /ingest (accepts multipart file uploads and triggers idempotent ingestion), and POST /query (accepts a JSON body with query, top_k, metadata_filter, and similarity_threshold and returns the generated answer with citations, latency, and token usage).",
+      "relevant_chunk_ids": ["chunk_api_endpoints_001"],
+      "category": "api",
+      "difficulty": "easy"
+    },
+    {
+      "id": "q12",
+      "question": "How is the estimated cost per query calculated?",
+      "ground_truth_answer": "The estimated cost is calculated as (prompt_tokens / 1000) × prompt_cost_per_1k + (completion_tokens / 1000) × completion_cost_per_1k, where both rates are loaded from environment variables (OPENAI_PROMPT_COST_PER_1K and OPENAI_COMPLETION_COST_PER_1K). The defaults correspond to gpt-4o-mini pricing.",
+      "relevant_chunk_ids": ["chunk_config_cost_001"],
+      "category": "cost",
+      "difficulty": "medium"
+    },
+    {
+      "id": "q13",
+      "question": "What file types does the ingestion pipeline support?",
+      "ground_truth_answer": "The ingestion pipeline supports four file types: PDF files (parsed using pypdf), HTML/HTM files (parsed using BeautifulSoup with lxml backend, with script and style tags stripped), Markdown files (.md), and plain text files (.txt). Markdown and plain text are loaded as raw strings.",
+      "relevant_chunk_ids": ["chunk_ingestion_loaders_001"],
+      "category": "ingestion",
+      "difficulty": "easy"
+    },
+    {
+      "id": "q14",
+      "question": "How does the recursive character chunking algorithm work?",
+      "ground_truth_answer": "The recursive character chunking algorithm attempts to split text at progressively finer boundaries in this order: double-newline (paragraph boundary), single-newline (line boundary), sentence-end '. ' pattern, space, and finally hard character split. At each level, if a split produces a segment shorter than chunk_size, it is accepted; otherwise the algorithm recurses into the next separator level. This preserves semantic coherence as long as possible before resorting to brute-force splitting.",
+      "relevant_chunk_ids": ["chunk_ingestion_chunking_001", "chunk_ingestion_chunking_002"],
+      "category": "ingestion",
+      "difficulty": "hard"
+    },
+    {
+      "id": "q15",
+      "question": "What is the storage cost advantage of LanceDB at 1 million vectors?",
+      "ground_truth_answer": "At 1 million vectors with 384-dimensional float32 embeddings (4 bytes each), the raw vector storage is approximately 1.43 GB. Including metadata overhead of roughly 0.5 KB per chunk, total storage is approximately 1.93 GB. At typical cloud object storage rates of $0.023/GB/month, this costs approximately $0.044/month, compared to managed vector database tiers that typically charge $70–$280/month for equivalent capacity — a saving of over 99%.",
+      "relevant_chunk_ids": ["chunk_cost_analysis_001", "chunk_cost_analysis_002"],
+      "category": "cost",
+      "difficulty": "hard"
+    },
+    {
+      "id": "q16",
+      "question": "What logging framework is used and how is it configured?",
+      "ground_truth_answer": "The application uses loguru for structured logging. It is configured with two sinks: a coloured stdout sink for real-time monitoring, and a rotating compressed file sink (logs/rag_app.log) that rotates at 50 MB and retains logs for 10 days. The file sink disables variable-value diagnostics to avoid logging potentially sensitive data to disk.",
+      "relevant_chunk_ids": ["chunk_logger_001"],
+      "category": "system",
+      "difficulty": "easy"
+    },
+    {
+      "id": "q17",
+      "question": "What does the cost_analysis.py script compute and output?",
+      "ground_truth_answer": "cost_analysis.py computes the storage cost of the embedded LanceDB vector store at three scales: 100K, 1M, and 10M vectors. It calculates raw vector bytes, metadata overhead, total disk footprint, and monthly storage cost at $0.023/GB. It then compares these figures against estimated costs for three managed vector database pricing tiers (Starter, Standard, Enterprise) and outputs a markdown comparison table (results/cost_benchmark_table.md) showing absolute costs and percentage savings.",
+      "relevant_chunk_ids": ["chunk_cost_analysis_001", "chunk_cost_analysis_003"],
+      "category": "evaluation",
+      "difficulty": "medium"
+    },
+    {
+      "id": "q18",
+      "question": "How does the post-hoc citation validator work?",
+      "ground_truth_answer": "After the LLM generates an answer, the citation validator uses a regular expression (CITATION_PATTERN) to extract all [Doc: ..., Chunk: chunk_id] references from the text. It then checks each extracted chunk_id against the set of chunk_ids returned by the retrieval step. Any chunk_id cited in the answer that does not appear in the retrieved set is flagged as a hallucinated citation, and a warning disclaimer is appended to the answer.",
+      "relevant_chunk_ids": ["chunk_pipeline_citation_001", "chunk_pipeline_citation_002"],
+      "category": "pipeline",
+      "difficulty": "hard"
+    },
+    {
+      "id": "q19",
+      "question": "What pytest test cases are included and what do they verify?",
+      "ground_truth_answer": "The test suite includes tests for: (1) chunk_id determinism — the same inputs always produce the same SHA256 hash; (2) idempotent ingestion — ingesting the same document twice results in zero new vectors on the second run; (3) fallback trigger — a query with no matching chunks returns exactly the fallback string; (4) retrieval metric correctness — Recall@k, MRR, nDCG@k, and Context Precision are tested against hand-computed expected values.",
+      "relevant_chunk_ids": ["chunk_tests_001"],
+      "category": "testing",
+      "difficulty": "medium"
+    },
+    {
+      "id": "q20",
+      "question": "How can configuration be customised without modifying source code?",
+      "ground_truth_answer": "All configuration is driven by environment variables and a .env file, loaded via pydantic-settings. The .env.example file documents every available variable including the OpenAI API key, model selection, embedding model, LanceDB path, chunk size, chunk overlap, top_k, similarity threshold, API host/port, and per-token cost rates. Changing any of these values in .env immediately affects application behaviour without code changes.",
+      "relevant_chunk_ids": ["chunk_config_001"],
+      "category": "system",
+      "difficulty": "easy"
+    }
+  ]
+}
